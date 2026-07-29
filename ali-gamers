@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ALI Gamers - Runner</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bangers&display=swap');
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: linear-gradient(to top, #87CEEB 70%, #fff); overflow: hidden; font-family: Arial; touch-action: none; user-select: none; }
+  #game { width: 100vw; height: 100vh; position: relative; }
+
+  #logo { position: absolute; top: 40px; left: 50%; transform: translateX(-50%); font-family: 'Bangers', cursive; font-size: 60px; color: #ff5722; text-shadow: 3px 3px 0 #000, 6px 6px 0 rgba(0,0,0,0.3), 0 0 20px #ff5722; letter-spacing: 3px; animation: glow 1.5s ease-in-out infinite alternate; }
+  @keyframes glow { from { text-shadow: 3px 3px 0 #000, 6px 6px 0 rgba(0,0,0,0.3), 0 0 10px #ff5722; } to { text-shadow: 3px 3px 0 #000, 6px 6px 0 rgba(0,0,0,0.3), 0 0 30px #ff5722, 0 0 40px #ff9800; } }
+
+  #player { width: 50px; height: 50px; background: #ff5722; border-radius: 10px; position: absolute; bottom: 50px; left: 100px; box-shadow: 0 0 10px rgba(0,0,0,0.3); transition: transform 0.1s; }
+  #player.jumping { transform: scaleY(0.8) scaleX(1.1); }
+  #player.shield { box-shadow: 0 0 20px 5px gold; }
+
+.obstacle { width: 35px; height: 35px; background: #2E7D32; position: absolute; bottom: 50px; border-radius: 5px; }
+.bird { width: 40px; height: 25px; background: #000; position: absolute; border-radius: 50% 50% 40% 40%; box-shadow: 0 0 8px rgba(0,0,0,0.5); }
+.bird::before { content: ''; position: absolute; width: 20px; height: 20px; background: #333; border-radius: 50%; top: -5px; left: 5px; animation: flap 0.2s infinite alternate; }
+@keyframes flap { from { transform: rotate(-20deg); } to { transform: rotate(20deg); } }
+
+.coin { width: 30px; height: 30px; background: radial-gradient(circle, #FFD700 0%, #FFA000 100%); border: 3px solid #FF8F00; border-radius: 50%; position: absolute; bottom: 120px; box-shadow: 0 0 10px #FFD700; animation: spin 1s linear infinite; }
+@keyframes spin { from { transform: rotateY(0deg); } to { transform: rotateY(360deg); } }
+
+.powerup { width: 35px; height: 35px; background: radial-gradient(circle, gold 0%, orange 100%); border: 3px solid #FFD700; border-radius: 50%; position: absolute; bottom: 120px; box-shadow: 0 0 15px gold; animation: pulse 0.8s infinite; }
+@keyframes pulse { 0%,100%{transform:scale(1);} 50%{transform:scale(1.2);} }
+
+#ground { width: 100%; height: 50px; background: repeating-linear-gradient(90deg, #8B4513, #8B4513 20px, #6D320F 20px, #6D320F 40px); position: absolute; bottom: 0; }
+#score { position: absolute; top: 20px; right: 30px; font-size: 26px; font-weight: bold; color: #333; }
+#coins { position: absolute; top: 55px; right: 30px; font-size: 26px; font-weight: bold; color: #FF8F00; }
+#highscore { position: absolute; top: 20px; left: 30px; font-size: 22px; font-weight: bold; color: #D32F2F; }
+
+#menu { position: absolute; top: 55%; left: 50%; transform: translate(-50%, -50%); text-align: center; background: rgba(255,255,255,0.95); padding: 30px; border-radius: 20px; box-shadow: 0 0 20px rgba(0,0,0,0.3); }
+#menu h2 { font-size: 28px; margin-bottom: 20px; color: #333; }
+.btn { display: block; width: 200px; margin: 10px auto; padding: 12px; font-size: 20px; font-weight: bold; border: none; border-radius: 10px; cursor: pointer; color: white; transition: 0.2s; }
+.btn:hover { transform: scale(1.05); }
+.easy { background: #4CAF50; }.medium { background: #FF9800; }.hard { background: #F44336; }
+
+  /* نیا - Pause مینو */
+#pauseMenu {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    text-align: center; background: rgba(0,0,0,0.85); padding: 40px;
+    border-radius: 20px; box-shadow: 0 0 30px rgba(255,255,255,0.3);
+    display: none; z-index: 100;
+  }
+#pauseMenu h2 { font-size: 40px; color: #fff; margin-bottom: 20px; }
+.pauseBtn {
+    display: block; width: 220px; margin: 15px auto; padding: 15px;
+    font-size: 22px; font-weight: bold; border: none; border-radius: 10px;
+    cursor: pointer; color: white; transition: 0.2s;
+  }
+.resume { background: #4CAF50; }
+.restart { background: #F44336; }
+</style>
+</head>
+<body>
+<div id="game">
+  <div id="logo">ALI GAMERS</div>
+  <div id="highscore">High Score: 0</div>
+  <div id="score">Score: 0</div>
+  <div id="coins">Coins: 0</div>
+
+  <div id="menu">
+    <h2>Select Difficulty</h2>
+    <button class="btn easy" onclick="startGame('easy')">EASY</button>
+    <button class="btn medium" onclick="startGame('medium')">MEDIUM</button>
+    <button class="btn hard" onclick="startGame('hard')">HARD</button>
+    <p style="margin-top:15px;">Hold Space = Fly Up<br>R / ESC = Pause<br>Collect Coins = +5<br>Collect Shield = 1 Life 🛡️</p>
+  </div>
+
+  <!-- نیا - Pause Menu -->
+  <div id="pauseMenu">
+    <h2>GAME PAUSED</h2>
+    <button class="pauseBtn resume" onclick="resumeGame()">RESUME</button>
+    <button class="pauseBtn restart" onclick="restartGame()">RESTART</button>
+    <p style="color:#ccc; margin-top:15px;">R یا ESC دبائیں</p>
+  </div>
+
+  <div id="player"></div>
+  <div id="ground"></div>
+</div>
+
+<script>
+let player = document.getElementById('player');
+let game = document.getElementById('game');
+let scoreEl = document.getElementById('score');
+let coinsEl = document.getElementById('coins');
+let highScoreEl = document.getElementById('highscore');
+let menu = document.getElementById('menu');
+let pauseMenu = document.getElementById('pauseMenu'); // نیا
+
+let isJumping = false; let isGameOver = false; let gameStarted = false; let isHolding = false; let isPaused = false; // نیا
+let score = 0; let coins = 0;
+let highScore = localStorage.getItem('aliGamersHighScore') || 0;
+let baseSpeed = 6; let gameSpeed = 6; let difficulty = 'medium';
+let obstacles = []; let coinsList = []; let birds = []; let powerups = [];
+let jumpPower = 8;
+let gravity = 0.6;
+let playerY = 50; let velocityY = 0; let hasShield = false;
+
+let pattern = [1, 2, 3, 2, 1]; let patternIndex = 0;
+highScoreEl.innerText = 'High Score: ' + highScore;
+
+const jumpSound = new Audio("data:audio/wav;base64,UklGRigBAABXQVZFZm10IBAAAAABAAEARKwAAESsAAABAAgAZGF0YQQAAAAA");
+const birdSound = new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAESsAAABAAgAZGF0YQAAAAA=");
+const gameOverSound = new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAESsAAABAAgAZGF0YQAAAAA=");
+
+function startJump() {
+  if(!gameStarted || isPaused) return;
+  isHolding = true;
+}
+
+function endJump() {
+  isHolding = false;
+}
+
+function updatePlayer() {
+  if(isHolding && playerY < window.innerHeight - 200) {
+    velocityY = jumpPower;
+    player.classList.add('jumping');
+  } else {
+    velocityY -= gravity;
+    player.classList.remove('jumping');
+  }
+
+  playerY += velocityY;
+
+  if(playerY < 50) {
+    playerY = 50; velocityY = 0;
+  }
+  if(playerY > window.innerHeight - 200) {
+    playerY = window.innerHeight - 200; velocityY = 0;
+  }
+  player.style.bottom = playerY + 'px';
+}
+
+function createObstacleGroup() {
+  let count = pattern[patternIndex];
+  patternIndex = (patternIndex + 1) % pattern.length;
+  for(let i = 0; i < count; i++) {
+    let obs = document.createElement('div');
+    obs.classList.add('obstacle');
+    obs.style.right = (-40 - i * 50) + 'px'; obs.passed = false;
+    game.appendChild(obs); obstacles.push(obs);
+  }
+}
+
+function createCoin() {
+  let coin = document.createElement('div');
+  coin.classList.add('coin'); coin.style.right = '-30px'; coin.collected = false;
+  game.appendChild(coin); coinsList.push(coin);
+}
+
+// نیا - 50% گیپ کے ساتھ 2 چڑیاں
+function createBirds() {
+  if(difficulty === 'hard') {
+    // پہلی چڑیا - نیچے
+    let bird1 = document.createElement('div');
+    bird1.classList.add('bird');
+    bird1.style.right = '-40px';
+    bird1.style.bottom = '100px'; // نیچے والی
+    bird1.passed = false;
+    game.appendChild(bird1); birds.push(bird1);
+
+    // دوسری چڑیا - 50% اوپر = 100px کا فرق
+    let bird2 = document.createElement('div');
+    bird2.classList.add('bird');
+    bird2.style.right = '-150px'; // 110px کا فاصلہ
+    bird2.style.bottom = '200px'; // اوپر والی - 50% گیپ
+    bird2.passed = false;
+    game.appendChild(bird2); birds.push(bird2);
+  } else {
+    let bird = document.createElement('div');
+    bird.classList.add('bird');
+    bird.style.right = '-40px';
+    bird.style.bottom = (100 + Math.random()*60) + 'px';
+    bird.passed = false;
+    game.appendChild(bird); birds.push(bird);
+  }
+  birdSound.currentTime = 0; birdSound.play();
+}
+
+function createPowerUp() {
+  let p = document.createElement('div');
+  p.classList.add('powerup'); p.style.right = '-35px'; p.collected = false;
+  game.appendChild(p); powerups.push(p);
+}
+
+let lastObstacleTime = 0; let lastCoinTime = 0; let lastBirdTime = 0; let lastPowerTime = 0;
+
+function moveObjects(timestamp) {
+  if(isPaused) return; // نیا - pause ہو تو move نہ ہو
+
+  let speedMultiplier = 1 + (Math.floor(score/10) * 0.20);
+  let currentSpeed = (baseSpeed * speedMultiplier) + (score * 0.03);
+
+  let obstacleGap = difficulty==='easy'?2500:difficulty==='medium'?1800:1000;
+  let birdMinTime = difficulty==='easy'?10000:difficulty==='medium'?8000:6000;
+  let birdMaxTime = difficulty==='easy'?15000:difficulty==='medium'?12000:9000;
+
+  if(timestamp - lastObstacleTime > obstacleGap && gameStarted &&!isGameOver) {
+    createObstacleGroup(); lastObstacleTime = timestamp;
+  }
+  if(timestamp - lastCoinTime > 3000 && gameStarted &&!isGameOver) {
+    createCoin(); lastCoinTime = timestamp;
+  }
+  if(timestamp - lastBirdTime > (birdMinTime + Math.random() * (birdMaxTime - birdMinTime)) && gameStarted &&!isGameOver) {
+    createBirds(); lastBirdTime = timestamp;
+  }
+  if(timestamp - lastPowerTime > 10000 && gameStarted &&!isGameOver) {
+    createPowerUp(); lastPowerTime = timestamp;
+  }
+
+  [...obstacles,...birds,...coinsList,...powerups].forEach((obj) => {
+    let right = parseInt(obj.style.right);
+    let speed = obj.classList.contains('bird')? currentSpeed + 3 : currentSpeed;
+    obj.style.right = (right + speed) + 'px';
+
+    let playerRect = player.getBoundingClientRect();
+    let objRect = obj.getBoundingClientRect();
+    let collision = playerRect.right > objRect.left + 5 && playerRect.left < objRect.right - 5 &&
+                    playerRect.bottom > objRect.top + 5 && playerRect.top < objRect.bottom - 5;
+
+    if(obj.classList.contains('obstacle') && collision) gameOver();
+
+    if(obj.classList.contains('bird') && collision) {
+      if(hasShield) { hasShield = false; player.classList.remove('shield'); obj.remove(); birds.splice(birds.indexOf(obj),1); }
+      else gameOver();
+    }
+
+    if(obj.classList.contains('coin') &&!obj.collected && collision) {
+      obj.collected = true; coins += 5; coinsEl.innerText = 'Coins: ' + coins;
+      obj.remove(); coinsList.splice(coinsList.indexOf(obj), 1);
+    }
+
+    if(obj.classList.contains('powerup') &&!obj.collected && collision) {
+      obj.collected = true; hasShield = true; player.classList.add('shield');
+      obj.remove(); powerups.splice(powerups.indexOf(obj),1);
+    }
+
+    if(!obj.passed && right > 100 &&!obj.classList.contains('coin') &&!obj.classList.contains('powerup')) {
+      obj.passed = true; score++; scoreEl.innerText = 'Score: ' + score;
+    }
+    if(right > window.innerWidth) { obj.remove(); }
+  });
+}
+
+function gameLoop(timestamp) {
+  if(!isGameOver && gameStarted &&!isPaused) { updatePlayer(); moveObjects(timestamp); } // نیا
+  requestAnimationFrame(gameLoop);
+}
+
+// نیا - Pause فنکشن
+function pauseGame() {
+  if(!gameStarted || isGameOver) return;
+  isPaused = true;
+  pauseMenu.style.display = 'block';
+}
+
+function resumeGame() {
+  isPaused = false;
+  pauseMenu.style.display = 'none';
+}
+
+function restartGame() {
+  isPaused = false;
+  pauseMenu.style.display = 'none';
+  gameOver(); // گیم ری سیٹ
+}
+
+function startGame(level) {
+  difficulty = level;
+  if(level==='easy') { baseSpeed=4.8; }
+  if(level==='medium') { baseSpeed=7.2; }
+  if(level==='hard') { baseSpeed=9.6; }
+  gameSpeed = baseSpeed;
+
+  gameStarted = true; menu.style.display = 'none';
+  score = 0; coins = 0; hasShield = false; player.classList.remove('shield');
+  scoreEl.innerText = 'Score: 0'; coinsEl.innerText = 'Coins: 0';
+}
+
+function gameOver() {
+  isGameOver = true;
+  gameOverSound.currentTime = 0; gameOverSound.play();
+  if(score > highScore) {
+    highScore = score; localStorage.setItem('aliGamersHighScore', highScore);
+    highScoreEl.innerText = 'High Score: ' + highScore;
+  }
+  setTimeout(() => {
+    alert('Game Over! \nScore: ' + score + '\nCoins: ' + coins + '\nHigh Score: ' + highScore);
+    [obstacles, coinsList, birds, powerups].forEach(arr => arr.forEach(obj => obj.remove()));
+    obstacles=[]; coinsList=[]; birds=[]; powerups=[];
+    score=0; coins=0; gameSpeed=baseSpeed; playerY=50; hasShield=false; player.classList.remove('shield'); isHolding=false;
+    scoreEl.innerText='Score: 0'; coinsEl.innerText='Coins: 0';
+    isGameOver=false; gameStarted=false; menu.style.display='block';
+  }, 100);
+}
+
+// نیا - R اور ESC کے لیے
+document.addEventListener('keydown', (e) => {
+  if(e.code === 'Space') { e.preventDefault(); startJump(); }
+  if(e.code === 'KeyR' || e.code === 'Escape') {
+    e.preventDefault();
+    if(isPaused) resumeGame();
+    else pauseGame();
+  }
+});
+document.addEventListener('keyup', (e) => { if(e.code === 'Space') { e.preventDefault(); endJump(); }});
+document.addEventListener('touchstart', (e) => { e.preventDefault(); startJump(); });
+document.addEventListener('touchend', (e) => { e.preventDefault(); endJump(); });
+
+requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>
